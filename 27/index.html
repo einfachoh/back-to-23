@@ -86,13 +86,41 @@
             font-size: 0.8rem; margin-bottom: 10px;
         }
         .task-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 10px; }
-        .image-container { display: flex; gap: 10px; margin-top: 15px; }
-        .image-box { flex: 1; text-align: center; }
-        .image-box img {
-            width: 100%; border-radius: 10px; object-fit: cover;
-            aspect-ratio: 3/4; border: 2px dashed var(--primary-color);
+        .image-container { display: flex; gap: 10px; margin-top: 15px; margin-bottom: 5px; }
+        .image-box { flex: 1; text-align: center; display: flex; flex-direction: column; align-items: center;}
+        
+        /* 核心优化：全图占位容器，强制 aspect-ratio 3:4 */
+        .img-wrapper {
+            width: 100%;
+            aspect-ratio: 3/4;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px dashed var(--primary-color);
+            box-sizing: border-box;
+            margin-bottom: 5px; /* 给文字留点距离 */
+            display: flex; /* 为了空载时的内容对齐 */
+            align-items: center;
+            justify-content: center;
         }
-        .image-box p { font-size: 0.8rem; margin: 5px 0; color: #800f2f; }
+        .img-wrapper img {
+            width: 100%; height: 100%; object-fit: cover; border: none;
+        }
+        
+        /* v6.1 核心修复：更精准的空载占位符样式 */
+        .placeholder-content {
+            font-size: 3rem;
+            color: #ffb5a7;
+            font-weight: 300;
+            /* background: #f8edeb; */ /* 如果需要背景色可开启 */
+        }
+        
+        .image-box p { 
+            font-size: 0.8rem; 
+            margin: 0; /* 强制移除 margin，靠 wrapper 的 margin-bottom 控制距离 */
+            color: #800f2f;
+            min-height: 1rem; /* 强制对齐标签高度 */
+            line-height: 1rem;
+        }
         
         .upload-btn {
             display: block; width: 100%; padding: 12px;
@@ -124,7 +152,7 @@
             margin-top: -15px; margin-bottom: 15px; animation: pulse 2s infinite;
         }
 
-        /* 测试专用按钮组 (仅管理员可见) */
+        /* 测试专用按钮组 */
         .test-controls {
             position: fixed; bottom: 15px; right: 15px;
             flex-direction: column; gap: 10px;
@@ -353,14 +381,19 @@
                     imageHtml = `
                         <div class="image-container">
                             <div class="image-box">
-                                <img src="${task.refImg}" alt="23岁的你" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'%3E%3Crect width=\\'100\\' height=\\'100\\' fill=\\'%23f0f0f0\\'/%3E%3Ctext x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-size=\\'12\\' fill=\\'%23999\\'%3E参考图缺失%3C/text%3E%3C/svg%3E'">
+                                <div class="img-wrapper">
+                                    <img src="${task.refImg}" alt="23岁的你" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'%3E%3Crect width=\\'100\\' height=\\'100\\' fill=\\'%23f0f0f0\\'/%3E%3Ctext x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-size=\\'12\\' fill=\\'%23999\\'%3E参考图缺失%3C/text%3E%3C/svg%3E'">
+                                </div>
                                 <p>23岁的你</p>
                             </div>
                             <div class="image-box">
-                                ${isCompleted ? 
-                                    `<img src="${task.userImg}" alt="现在的你"><p>27岁的你</p>` : 
-                                    `<div style="width:100%; height:100%; background:#f8edeb; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#ffb5a7; font-size:2rem; aspect-ratio:3/4;">?</div><p>等待打卡</p>`
-                                }
+                                <div class="img-wrapper">
+                                    ${isCompleted ? 
+                                        `<img src="${task.userImg}" alt="现在的你">` : 
+                                        `<div class="placeholder-content">?</div>`
+                                    }
+                                </div>
+                                <p>${isCompleted ? '27岁的你' : '等待打卡'}</p>
                             </div>
                         </div>
                     `;
@@ -368,15 +401,15 @@
                     imageHtml = isCompleted ? `
                         <div class="image-container">
                             <div class="image-box" style="flex: none; width: 100%;">
-                                <img src="${task.userImg}" alt="打卡照片" style="aspect-ratio: auto; max-height: 300px;">
+                                <div class="img-wrapper" style="aspect-ratio: auto; min-height: 150px; border: none;">
+                                    <img src="${task.userImg}" alt="打卡照片" style="object-fit: contain; max-height: 300px;">
+                                </div>
                             </div>
                         </div>
                     ` : '';
                 }
 
-                /* * 核心修改区：删除了 capture="environment" 属性。
-                 * 这样手机不仅能拍照，还能允许用户从本地相册中选择已拍好的照片。
-                 */
+                /* v6.2 排版优化版按钮和标签结构 */
                 card.innerHTML = `
                     <span class="day-badge">${task.day} 关卡 ${index + 1}/${tasks.length}</span>
                     <div class="task-title">${task.title}</div>
