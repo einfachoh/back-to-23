@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>✨ Back to 23 ✨ 猪咪生日快乐！</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #ff8fa3;
+            --bg-color: #fff0f3;
+            --text-color: #590d22;
+        }
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        /* 登录页面样式 */
+        #login-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-color);
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .login-box {
+            background: white;
+            padding: 40px 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+        }
+        .login-input {
+            width: 100%; padding: 15px; margin: 10px 0 5px 0;
+            border: 2px solid #f8edeb; border-radius: 10px;
+            box-sizing: border-box; font-size: 1rem; outline: none;
+            transition: border 0.3s;
+        }
+        .login-input:focus { border-color: var(--primary-color); }
+        .login-hint {
+            font-size: 0.75rem; color: #a47e86; 
+            text-align: right; margin-bottom: 10px; padding-right: 5px;
+        }
+        .login-btn {
+            width: 100%; padding: 15px; background: var(--primary-color);
+            color: white; border: none; border-radius: 10px;
+            font-size: 1.1rem; font-weight: bold; margin-top: 15px;
+            cursor: pointer; box-shadow: 0 4px 10px rgba(255, 143, 163, 0.3);
+        }
+        
+        /* 主程序样式 */
+        #main-app { padding: 20px 0 50px 0; }
+        .header { padding: 0 20px; }
+        h1 { text-align: center; font-size: 1.5rem; margin-bottom: 5px; }
+        .subtitle { text-align: center; font-size: 0.9rem; color: #800f2f; margin-bottom: 30px; }
+        
+        #tasks-container {
+            display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+            gap: 15px; padding: 0 20px 20px 20px;
+            scrollbar-width: none; -ms-overflow-style: none;
+        }
+        #tasks-container::-webkit-scrollbar { display: none; }
+
+        .task-card {
+            flex: 0 0 85vw; scroll-snap-align: center;
+            background: white; border-radius: 15px; padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            transition: all 0.3s ease; box-sizing: border-box;
+        }
+
+        .day-badge {
+            display: inline-block; background: var(--primary-color);
+            color: white; padding: 4px 10px; border-radius: 20px;
+            font-size: 0.8rem; margin-bottom: 10px;
+        }
+        .task-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 10px; }
+        .image-container { display: flex; gap: 10px; margin-top: 15px; }
+        .image-box { flex: 1; text-align: center; }
+        .image-box img {
+            width: 100%; border-radius: 10px; object-fit: cover;
+            aspect-ratio: 3/4; border: 2px dashed var(--primary-color);
+        }
+        .image-box p { font-size: 0.8rem; margin: 5px 0; color: #800f2f; }
+        
+        .upload-btn {
+            display: block; width: 100%; padding: 12px;
+            background-color: var(--primary-color); color: white;
+            text-align: center; border-radius: 25px; font-weight: bold;
+            margin-top: 15px; border: none; cursor: pointer; box-sizing: border-box;
+        }
+        .reupload-btn {
+            background-color: #c9ada7; padding: 10px;
+            font-size: 0.9rem; margin-top: 10px; box-shadow: none;
+        }
+        input[type="file"] { display: none; }
+        
+        /* 成就画廊样式 */
+        #gallery { display: none; padding: 0 20px; }
+        .gallery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .gallery-item { position: relative; }
+        .gallery-item img {
+            width: 100%; border-radius: 10px; aspect-ratio: 1;
+            object-fit: cover; box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .gallery-badge {
+            position: absolute; bottom: 5px; left: 5px;
+            background: rgba(255, 255, 255, 0.8); padding: 2px 6px;
+            border-radius: 10px; font-size: 0.7rem; font-weight: bold;
+        }
+        .swipe-hint {
+            text-align: center; font-size: 0.8rem; color: #ffb5a7;
+            margin-top: -15px; margin-bottom: 15px; animation: pulse 2s infinite;
+        }
+
+        /* 测试专用按钮组 (仅管理员可见) */
+        .test-controls {
+            position: fixed; bottom: 15px; right: 15px;
+            flex-direction: column; gap: 10px;
+            z-index: 1000;
+        }
+        .test-btn {
+            background: rgba(89, 13, 34, 0.7); color: white;
+            border: none; padding: 8px 12px; border-radius: 20px;
+            font-size: 0.75rem; cursor: pointer; text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .test-skip-active {
+            background: rgba(78, 168, 222, 0.8);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; transform: translateX(0); }
+            50% { opacity: 1; transform: translateX(5px); }
+            100% { opacity: 0.5; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h2 style="color: var(--text-color); margin-bottom: 5px;">✨ Back to 23 ✨</h2>
+            <p style="font-size: 0.85rem; color: #800f2f; margin-bottom: 25px;">系统已ready，输入正确信息即可解锁</p>
+            <input type="text" id="username" class="login-input" placeholder="请输入用户名">
+            <input type="password" id="password" class="login-input" placeholder="请输入密码">
+            <div class="login-hint">* 8个数字 (或管理员专属密码)</div>
+            <button class="login-btn" onclick="checkLogin()">登 录 启 动</button>
+            <p id="login-error" style="color: #d62828; font-size: 0.85rem; display: none; margin-top: 15px;">身份验证失败，请检查用户名或密码！</p>
+        </div>
+    </div>
+
+    <div id="main-app" style="display: none;">
+        <div id="welcome-screen">
+            <div class="header">
+                <h1>✨ Back to 23 ✨</h1>
+                <p class="subtitle">猪咪生日快乐！</p>
+            </div>
+            <div class="swipe-hint" id="swipe-hint" style="display: none;">👉 向左滑动查看最新关卡</div>
+            <div id="tasks-container"></div>
+        </div>
+
+        <div id="gallery">
+            <h1 style="margin-top: 20px;">🎉 挑战完成 🎉</h1>
+            <p class="subtitle">时光飞逝，但你在我眼里永远是那个23岁的女孩。</p>
+            <div class="gallery-grid" id="gallery-grid"></div>
+        </div>
+    </div>
+
+    <div class="test-controls" id="test-controls" style="display: none;">
+        <button class="test-btn" id="skip-btn" onclick="toggleTimeSkip()">⏳ 测试: 跳过时间锁</button>
+        <button class="test-btn" onclick="clearTestData()">🔄 测试: 清除记录</button>
+    </div>
+
+    <script>
+        let isSuperAdmin = false;
+        let skipTimeLock = false;
+
+        // 双主体验证系统
+        function checkLogin() {
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value.trim();
+            
+            if (u === '猪咪' && p === '99051324') {
+                isSuperAdmin = false;
+                startApp();
+            } else if (u === '杨瑞妍' && p === '020429') {
+                isSuperAdmin = true;
+                startApp();
+            } else {
+                document.getElementById('login-error').style.display = 'block';
+            }
+        }
+
+        function startApp() {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+            
+            // 只有超级管理员账号登录，才显示右下角的测试组件
+            if (isSuperAdmin) {
+                document.getElementById('test-controls').style.display = 'flex';
+            } else {
+                document.getElementById('test-controls').style.display = 'none';
+            }
+            
+            initApp();
+        }
+
+        function toggleTimeSkip() {
+            if (!isSuperAdmin) return; // 再次拦截，确保安全
+            skipTimeLock = !skipTimeLock;
+            const btn = document.getElementById('skip-btn');
+            if (skipTimeLock) {
+                btn.innerHTML = "⏳ 测试: 恢复时间锁";
+                btn.classList.add('test-skip-active');
+            } else {
+                btn.innerHTML = "⏳ 测试: 跳过时间锁";
+                btn.classList.remove('test-skip-active');
+            }
+            renderTasks();
+        }
+
+        function clearTestData() {
+            if(confirm("确定要清除所有打卡记录并重新开始测试吗？")) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
+
+        // 行程数据 - 已适配文件夹内的相对路径
+        const tasks = [
+            { day: '周六', title: '天津娜娜家', desc: '11:00到达，自拍打卡开启周末！', type: 'normal' },
+            { day: '周六', title: '五大道漫步', desc: '开车去五大道拍照打卡。', type: 'pose', refImg: 'image_1.jpg' },
+            { day: '周六', title: '新发型新气象', desc: '下午去剪头发，焕然一新自拍打卡。', type: 'normal' },
+            { day: '周六', title: '最美日落', desc: '开车去看日落拍照打卡。', type: 'pose', refImg: 'image_2.jpg' },
+            
+            { day: '周日', title: '领取生日徽章', desc: '抵达环球领取生日徽章，自拍打卡！', type: 'normal' },
+            { day: '周日', title: '环球地球标', desc: '环球标志处拍照打卡。', type: 'pose', refImg: 'image_3.jpg' },
+            { day: '周日', title: '杨瑞妍的扫雷战', desc: '排队时和杨瑞妍玩扫雷并赢一次后拍照！', type: 'normal' },
+            { day: '周日', title: '餐厅充能', desc: '在餐厅拍环球的一样照片。', type: 'pose', refImg: 'image_4.jpg' },
+            { day: '周日', title: '灯影传奇', desc: '坐灯影传奇项目时打卡拍照。', type: 'pose', refImg: 'image_5.jpg' },
+            { day: '周日', title: '合照定格', desc: '傍晚去拍一张合照。', type: 'pose', refImg: 'image_6.jpg' }
+        ];
+
+        let currentTaskIndex = 0;
+        const STORAGE_KEY = 'backTo23_progress';
+
+        function initApp() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    tasks.forEach((task, index) => {
+                        if (parsed[index]) task.userImg = parsed[index];
+                    });
+                } catch (e) {
+                    console.error("存档读取失败", e);
+                }
+            }
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const firstIncomplete = tasks.findIndex(t => !t.userImg);
+            if (firstIncomplete === -1) {
+                currentTaskIndex = tasks.length;
+                showGallery();
+            } else {
+                currentTaskIndex = firstIncomplete;
+                renderTasks();
+            }
+        }
+
+        function renderTasks() {
+            const container = document.getElementById('tasks-container');
+            container.innerHTML = '';
+
+            for (let index = 0; index <= currentTaskIndex; index++) {
+                const task = tasks[index];
+                const now = new Date();
+                
+                // 【时间锁 1】拦截周六任务 1（北京时间 2026年5月23日 08:00:00）
+                if (index === 0) {
+                    const unlockTimeSat = new Date('2026-05-23T08:00:00+08:00');
+                    if (!skipTimeLock && now < unlockTimeSat) {
+                        const transitionCard = document.createElement('div');
+                        transitionCard.className = 'task-card';
+                        transitionCard.innerHTML = `
+                            <div style="text-align:center; padding: 40px 10px;">
+                                <div style="font-size: 3rem; margin-bottom: 10px;">⏰</div>
+                                <h2 style="color:var(--primary-color); margin-bottom: 5px;">时光机准备中</h2>
+                                <p style="font-size: 1.1rem; color: var(--text-color); font-weight:bold; margin-bottom: 30px;">精彩的周末还在路上！</p>
+                                
+                                <p style="font-size: 0.95rem; color:#666; line-height: 1.6;">
+                                    系统将于北京时间<br>
+                                    <span style="color: var(--primary-color); font-size: 1.2rem; font-weight: bold;">2026年5月23日 08:00</span> 解锁<br>
+                                </p>
+                                
+                                <div style="margin-top:30px; padding: 15px; background: #f8edeb; border-radius: 10px; font-size: 0.85rem; color: #800f2f;">
+                                    🔒 <b>第一个关卡准时揭晓</b><br>好好休息，准备迎接快乐吧！
+                                </div>
+                            </div>
+                        `;
+                        container.appendChild(transitionCard);
+                        break; 
+                    }
+                }
+
+                // 【时间锁 2】拦截周日任务 1（北京时间 2026年5月24日 07:30:00）
+                if (index === 4) {
+                    const unlockTimeSun = new Date('2026-05-24T07:30:00+08:00');
+                    if (!skipTimeLock && now < unlockTimeSun) {
+                        const transitionCard = document.createElement('div');
+                        transitionCard.className = 'task-card';
+                        transitionCard.innerHTML = `
+                            <div style="text-align:center; padding: 40px 10px;">
+                                <div style="font-size: 3rem; margin-bottom: 10px;">🌙</div>
+                                <h2 style="color:var(--primary-color); margin-bottom: 5px;">晚安，猪咪</h2>
+                                <p style="font-size: 1.1rem; color: var(--text-color); font-weight:bold; margin-bottom: 30px;">周六天津站的关卡已全部完成！</p>
+                                
+                                <p style="font-size: 0.95rem; color:#666; line-height: 1.6;">
+                                    明日行程系统将于<br>
+                                    <span style="color: var(--primary-color); font-size: 1.2rem; font-weight: bold;">2026年5月24日 07:30</span> 开启<br>
+                                </p>
+                                
+                                <div style="margin-top:30px; padding: 15px; background: #f8edeb; border-radius: 10px; font-size: 0.85rem; color: #800f2f;">
+                                    🔒 <b>明日目的地准时揭晓</b><br>好好休息，期待明天的惊喜吧！
+                                </div>
+                            </div>
+                        `;
+                        container.appendChild(transitionCard);
+                        break; 
+                    }
+                }
+
+                const isCompleted = !!task.userImg;
+                const card = document.createElement('div');
+                card.className = `task-card`;
+                
+                let imageHtml = '';
+                if (task.type === 'pose') {
+                    imageHtml = `
+                        <div class="image-container">
+                            <div class="image-box">
+                                <img src="${task.refImg}" alt="23岁的你" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3Csvg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'100\\' height=\\'100\\'%3E%3Crect width=\\'100\\' height=\\'100\\' fill=\\'%23f0f0f0\\'/%3E%3Ctext x=\\'50%\\' y=\\'50%\\' dominant-baseline=\\'middle\\' text-anchor=\\'middle\\' font-size=\\'12\\' fill=\\'%23999\\'%3E参考图缺失%3C/text%3E%3C/svg%3E'">
+                                <p>23岁的你</p>
+                            </div>
+                            <div class="image-box">
+                                ${isCompleted ? 
+                                    `<img src="${task.userImg}" alt="现在的你"><p>27岁的你</p>` : 
+                                    `<div style="width:100%; height:100%; background:#f8edeb; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#ffb5a7; font-size:2rem; aspect-ratio:3/4;">?</div><p>等待打卡</p>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    imageHtml = isCompleted ? `
+                        <div class="image-container">
+                            <div class="image-box" style="flex: none; width: 100%;">
+                                <img src="${task.userImg}" alt="打卡照片" style="aspect-ratio: auto; max-height: 300px;">
+                            </div>
+                        </div>
+                    ` : '';
+                }
+
+                card.innerHTML = `
+                    <span class="day-badge">${task.day} 关卡 ${index + 1}/${tasks.length}</span>
+                    <div class="task-title">${task.title}</div>
+                    <div style="font-size:0.9rem; color:#666;">${task.desc}</div>
+                    ${imageHtml}
+                    ${!isCompleted ? `
+                        <label class="upload-btn">
+                            📸 立即打卡
+                            <input type="file" accept="image/*" capture="environment" onchange="handleUpload(event, ${index})">
+                        </label>
+                    ` : `
+                        <div style="text-align:center; margin-top:15px;">
+                            <div style="color:#4ea8de; font-weight:bold; margin-bottom:5px;">✅ 打卡成功</div>
+                            <label class="upload-btn reupload-btn">
+                                🔄 重新上传
+                                <input type="file" accept="image/*" capture="environment" onchange="handleUpload(event, ${index})">
+                            </label>
+                        </div>
+                    `}
+                `;
+                container.appendChild(card);
+            }
+
+            const renderedCards = container.querySelectorAll('.task-card').length;
+            document.getElementById('swipe-hint').style.display = renderedCards > 1 ? 'block' : 'none';
+
+            setTimeout(() => {
+                container.scrollTo({ left: container.scrollWidth, behavior: 'smooth' });
+            }, 100);
+        }
+
+        function handleUpload(event, index) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_WIDTH = 800;
+                    let scaleSize = 1;
+                    if (img.width > MAX_WIDTH) {
+                        scaleSize = MAX_WIDTH / img.width;
+                    }
+                    canvas.width = img.width * scaleSize;
+                    canvas.height = img.height * scaleSize;
+                    
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                    
+                    tasks[index].userImg = compressedBase64;
+                    saveProgress();
+                    updateProgress();
+                }
+                img.src = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function saveProgress() {
+            const dataToSave = tasks.map(t => t.userImg || null);
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+            } catch (error) {
+                alert("手机存储空间似乎满了，进度可能无法完全保存哦！");
+            }
+        }
+
+        function showGallery() {
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('gallery').style.display = 'block';
+            
+            const grid = document.getElementById('gallery-grid');
+            grid.innerHTML = '';
+            tasks.forEach((task, index) => {
+                const div = document.createElement('div');
+                div.className = 'gallery-item';
+                div.innerHTML = `
+                    <img src="${task.userImg}">
+                    <div class="gallery-badge">关卡 ${index + 1}</div>
+                `;
+                grid.appendChild(div);
+            });
+
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#ff8fa3', '#ffb5a7', '#fcd5ce'] });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#ff8fa3', '#ffb5a7', '#fcd5ce'] });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+    </script>
+</body>
+</html>
