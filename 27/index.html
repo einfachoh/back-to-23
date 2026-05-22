@@ -374,6 +374,9 @@
                     ` : '';
                 }
 
+                /* * 核心修改区：删除了 capture="environment" 属性。
+                 * 这样手机不仅能拍照，还能允许用户从本地相册中选择已拍好的照片。
+                 */
                 card.innerHTML = `
                     <span class="day-badge">${task.day} 关卡 ${index + 1}/${tasks.length}</span>
                     <div class="task-title">${task.title}</div>
@@ -382,14 +385,14 @@
                     ${!isCompleted ? `
                         <label class="upload-btn">
                             📸 立即打卡
-                            <input type="file" accept="image/*" capture="environment" onchange="handleUpload(event, ${index})">
+                            <input type="file" accept="image/*" onchange="handleUpload(event, ${index})">
                         </label>
                     ` : `
                         <div style="text-align:center; margin-top:15px;">
                             <div style="color:#4ea8de; font-weight:bold; margin-bottom:5px;">✅ 打卡成功</div>
                             <label class="upload-btn reupload-btn">
                                 🔄 重新上传
-                                <input type="file" accept="image/*" capture="environment" onchange="handleUpload(event, ${index})">
+                                <input type="file" accept="image/*" onchange="handleUpload(event, ${index})">
                             </label>
                         </div>
                     `}
